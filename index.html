@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#09213a">
+<title>Naija Run</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#09213a;font-family:system-ui,sans-serif;touch-action:none}canvas{display:block;width:100%;height:100%}
+#hud{position:fixed;inset:0;pointer-events:none;color:white}.top{display:flex;justify-content:space-between;padding:12px}.pill{background:#071b32df;border:1px solid #ffffff55;border-radius:14px;padding:8px 12px;font-weight:900}.small{font-size:10px;color:#a8eaff;letter-spacing:1px}.big{font-size:19px}
+.screen{position:fixed;inset:0;display:grid;place-items:center;padding:18px;background:#06162a66}.hidden{display:none!important}.panel{width:min(440px,94vw);padding:24px 20px;border:2px solid #ffffff55;border-radius:26px;background:linear-gradient(145deg,#14516d,#091c39);text-align:center;color:white;box-shadow:0 20px 70px #0009}.logo{font-size:clamp(48px,12vw,68px);font-weight:1000;line-height:.9;color:#ffe45c;text-shadow:0 4px #c45c20}.sub{font-weight:800;margin:14px 0;color:#e0f6ff}.btn{width:100%;border:0;border-radius:16px;padding:14px;margin-top:10px;font-size:17px;font-weight:1000;color:#17233b;background:linear-gradient(#fff078,#ffad35)}.btn.alt{background:linear-gradient(#79eed6,#22b6a4)}.hint{font-size:12px;color:#c6e7fa;line-height:1.5;margin-top:12px}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud"><div class="top"><div class="pill"><div class="small">LAGOS • NAIJA</div><div class="big" id="score">0 m</div></div><div class="pill"><div class="small">NAIRA COINS</div><div class="big" id="coins">₦ 0</div></div></div></div>
+<div class="screen" id="menu"><div class="panel"><div class="small">WELCOME TO THE STREETS</div><div class="logo">NAIJA<br>RUN!</div><div class="sub">Lagos no dey wait for anybody! 🇳🇬</div><button class="btn" id="play">START RUNNING</button><div class="hint">Swipe left/right to dodge • Swipe up to jump<br>Computer: arrow keys or WASD<br>Jump over small barriers. Dodge Danfo, Keke and Okada.</div><div class="hint" id="best"></div></div></div>
+<div class="screen hidden" id="over"><div class="panel"><div class="logo">RUN OVER</div><div class="sub" id="result"></div><button class="btn" id="again">RUN AM AGAIN!</button><button class="btn alt" id="home">BACK TO MENU</button></div></div>
+<script>
+(()=> {
+const c=document.getElementById('game'),x=c.getContext('2d');let W,H,dpr,phase='menu',lane=1,jump=0,score=0,coins=0,best=+(localStorage.naijaRunBest||0),speed=340,world=0,items=[],last=0,spawn=0;
+const $=id=>document.getElementById(id);
+function size(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',size);size();
+$('best').textContent='Best run: '+best+' m';
+function point(l,z){let p=1-z;return{x:W/2+(l-1)*W*(.09+p*.43)*.58,y:H*.27+p*p*(H*.84),s:.16+p*1.12}}
+function bg(){let g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#48cce9');g.addColorStop(.55,'#b4ebcf');g.addColorStop(1,'#ffcb71');x.fillStyle=g;x.fillRect(0,0,W,H);let h=H*.28;
+for(let i=0;i<13;i++){let bx=i*W/11-W*.08,bh=H*(.12+(i*37%13)/100),bw=W*.085;x.fillStyle=['#e77b54','#247a88','#f0a23c','#4d8c85','#bb6c45'][i%5];x.fillRect(bx,h-bh,bw,bh);x.fillStyle='#fff0bb';for(let a=0;a<3;a++)for(let b=0;b<3;b++)x.fillRect(bx+8+a*bw*.27,h-bh+12+b*17,6,9)}
+x.fillStyle='#bd8150';x.fillRect(0,h,W,H-h);for(let side=0;side<2;side++){let bx=side?W*.89:W*.02;x.fillStyle=side?'#f05c45':'#12a88b';x.fillRect(bx,h+18,W*.09,H*.12);x.fillStyle='#ffd44c';x.beginPath();x.moveTo(bx-5,h+18);x.lineTo(bx+W*.045,h-4);x.lineTo(bx+W*.095,h+18);x.fill()}
+x.beginPath();x.moveTo(W*.5,h);x.lineTo(W*.035,H);x.lineTo(W*.965,H);x.closePath();x.fillStyle='#343b4d';x.fill();x.strokeStyle='#f8e9a1';x.lineWidth=3;x.setLineDash([22,24]);for(let l=0;l<2;l++){x.beginPath();x.moveTo(W*.5+(l-.5)*W*.09,h);x.lineTo(W*.5+(l-.5)*W*.86,H);x.stroke()}x.setLineDash([]);x.fillStyle='#fff0bc';x.font='900 11px system-ui';x.fillText('EKO • LAGOS',W*.04,H*.93)}
+function rounded(a,b,w,h,r,col){x.fillStyle=col;x.beginPath();x.roundRect(a,b,w,h,r);x.fill()}
+function draw(o){let p=point(o.lane,o.z);x.save();x.translate(p.x,p.y);x.scale(p.s,p.s);
+if(o.type==='coin'){x.fillStyle='#e99a16';x.beginPath();x.ellipse(0,-15,12,16,0,0,7);x.fill();x.strokeStyle='#fff078';x.lineWidth=3;x.stroke();x.fillStyle='#fff8bf';x.font='bold 14px sans-serif';x.textAlign='center';x.fillText('₦',0,-10)}
+else if(o.type==='danfo'){rounded(-46,-75,92,72,13,'#ffca28');rounded(-35,-65,70,26,5,'#8de6ed');x.fillStyle='#172c3c';x.font='bold 11px sans-serif';x.textAlign='center';x.fillText('LAGOS',0,-15);x.fillStyle='#202a3a';x.beginPath();x.arc(-29,0,11,0,7);x.arc(29,0,11,0,7);x.fill()}
+else if(o.type==='keke'){rounded(-36,-60,72,56,13,'#15b99b');rounded(-24,-54,48,23,6,'#a8eff0');x.fillStyle='#202a3a';x.beginPath();x.arc(-25,0,9,0,7);x.arc(25,0,9,0,7);x.fill()}
+else if(o.type==='okada'){x.strokeStyle='#202b3b';x.lineWidth=7;x.beginPath();x.arc(-22,-7,12,0,7);x.arc(22,-7,12,0,7);x.stroke();rounded(-24,-35,48,12,6,'#f04c43')}
+else{rounded(-30,-42,60,42,5,'#e95c43');x.fillStyle='#fff0d0';x.fillRect(-22,-32,13,7);x.fillRect(9,-32,13,7)}x.restore()}
+function player(){let p=point(lane,.04),py=H*.79-jump*Math.min(260,H*.42);x.save();x.translate(p.x,py);x.strokeStyle='#172b46';x.lineWidth=10;x.lineCap='round';x.beginPath();x.moveTo(-9,-7);x.lineTo(-14,17);x.moveTo(9,-7);x.lineTo(15,17);x.stroke();rounded(-21,-47,42,45,13,'#087fbd');x.fillStyle='#f2a66f';x.beginPath();x.arc(0,-61,17,0,7);x.fill();x.fillStyle='#182a3d';x.beginPath();x.arc(0,-69,17,Math.PI,0);x.fill();x.fillStyle='#ffe45c';x.fillRect(-15,-69,30,5);x.fillStyle='#fff';x.beginPath();x.arc(-6,-62,3,0,7);x.arc(6,-62,3,0,7);x.fill();x.restore()}
+function render(){bg();items.slice().sort((a,b)=>b.z-a.z).forEach(draw);if(phase==='run')player()}
+function spawnItem(){let l=Math.floor(Math.random()*3),r=Math.random(),type=r<.24?'coin':r<.47?'danfo':r<.64?'keke':r<.79?'okada':'bar';items.push({lane:l,z:1,type,hit:false})}
+function start(){phase='run';lane=1;jump=0;score=0;coins=0;speed=340;items=[];spawn=0;last=performance.now();$('menu').classList.add('hidden');$('over').classList.add('hidden');requestAnimationFrame(loop)}
+function move(d){lane=Math.max(0,Math.min(2,lane+d))}
+function loop(now){if(phase!=='run')return;let dt=Math.min((now-last)/1000,.04);last=now;speed=Math.min(700,speed+dt*5);score+=dt*speed*.075;world+=dt*speed*.12;spawn-=dt;if(spawn<=0){spawnItem();spawn=Math.max(.43,1.02-(speed-340)/700)}jump=Math.max(0,jump-dt*1.15);
+for(let o of items){o.z-=dt*speed/650;if(!o.hit&&o.z<.15&&o.z>.015&&o.lane===lane){if(o.type==='coin'){o.hit=true;coins+=10}else if(o.type==='bar'&&jump>.28){o.hit=true}else{end();return}}}items=items.filter(o=>o.z>-.16&&!o.hit);$('score').textContent=Math.floor(score)+' m';$('coins').textContent='₦ '+coins;render();requestAnimationFrame(loop)}
+function end(){phase='over';let m=Math.floor(score);if(m>best){best=m;localStorage.naijaRunBest=best;$('best').textContent='Best run: '+best+' m'}$('result').textContent='You ran '+m+' metres and collected ₦'+coins+' coins!';$('over').classList.remove('hidden')}
+let sx=0,sy=0;c.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY});c.addEventListener('pointerup',e=>{if(phase!=='run')return;let dx=e.clientX-sx,dy=e.clientY-sy;if(Math.max(Math.abs(dx),Math.abs(dy))<18)return;if(Math.abs(dx)>Math.abs(dy))move(dx>0?1:-1);else if(dy<0&&jump===0)jump=1});
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')move(-1);if(e.key==='ArrowRight'||e.key==='d')move(1);if((e.key==='ArrowUp'||e.key==='w'||e.key===' ')&&jump===0)jump=1});
+$('play').onclick=start;$('again').onclick=start;$('home').onclick=()=>{$('over').classList.add('hidden');$('menu').classList.remove('hidden');phase='menu'};render();
+})();
+</script>
+</body></html>
