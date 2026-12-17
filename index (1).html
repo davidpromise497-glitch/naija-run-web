@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#071c2b">
+<title>NAIJA RUN — Lagos Rush</title>
+<style>
+:root{--gold:#ffd84d;--teal:#13c7a2;--ink:#071c2b}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071c2b;font-family:system-ui,-apple-system,Segoe UI,sans-serif;touch-action:none}canvas{display:block;width:100%;height:100%}
+#hud{position:fixed;inset:0;pointer-events:none;color:#fff;z-index:2}.hudtop{display:flex;justify-content:space-between;align-items:flex-start;padding:calc(10px + env(safe-area-inset-top)) 12px 0;gap:8px}.stat{background:linear-gradient(145deg,#09283ceF,#071927eF);border:1px solid #ffffff38;border-radius:15px;padding:7px 12px;box-shadow:0 5px 18px #00101b55;min-width:88px}.stat small{display:block;font-size:9px;letter-spacing:1.2px;color:#8ff4dc;font-weight:900}.stat b{font-size:19px;line-height:1.15}.brand{font-size:12px;letter-spacing:1.4px;font-weight:1000;color:var(--gold);text-shadow:0 2px 3px #001}
+#toast{position:absolute;top:82px;left:50%;transform:translateX(-50%);background:#071c2be8;border:1px solid #ffffff44;padding:8px 14px;border-radius:99px;font-size:12px;font-weight:900;white-space:nowrap;opacity:0;transition:opacity .2s}
+#controls{position:fixed;inset:auto 0 calc(12px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:end;padding:0 16px;z-index:3;pointer-events:none}
+.pad{display:flex;gap:9px;pointer-events:auto}.ctrl{width:58px;height:58px;border:1px solid #ffffff70;border-radius:19px;background:linear-gradient(145deg,#163d52dd,#071c2bee);color:#fff;font-size:24px;font-weight:1000;box-shadow:0 6px 0 #03111b,0 8px 20px #0007;touch-action:none}.ctrl:active{transform:translateY(3px);box-shadow:0 3px 0 #03111b}.jumpbtn{width:76px;height:68px;border-radius:22px;background:linear-gradient(145deg,#ffe975,#f39c22);color:#34200b;font-size:14px;letter-spacing:.5px}
+.screen{position:fixed;inset:0;display:grid;place-items:center;padding:18px;background:linear-gradient(180deg,#06152225,#0615229c);z-index:5}.hidden{display:none!important}.panel{width:min(440px,94vw);max-height:92vh;overflow:auto;padding:22px 20px 19px;border:1px solid #ffffff65;border-radius:27px;background:linear-gradient(150deg,#123f50f5,#071d31f7 70%);text-align:center;color:#fff;box-shadow:0 22px 80px #000b,inset 0 1px #ffffff25}.eyebrow{font-size:10px;letter-spacing:2.4px;color:#8ef5d8;font-weight:1000}.logo{font-size:clamp(54px,14vw,76px);font-weight:1000;line-height:.83;letter-spacing:-4px;color:#ffe45c;text-shadow:0 4px #d65b22,0 8px 0 #8e3b1b,0 12px 22px #0009;margin:11px 0 8px}.logo span{color:#fff;text-shadow:0 4px #147a91,0 8px 0 #075264}.sub{font-weight:800;margin:12px 0;color:#e3fbff;font-size:14px}.tagrow{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin:12px 0}.tag{border:1px solid #ffffff3d;background:#ffffff12;border-radius:99px;padding:6px 9px;font-size:10px;font-weight:900;color:#d9fff4}.btn{width:100%;border:0;border-radius:16px;padding:14px;margin-top:9px;font-size:16px;font-weight:1000;color:#17233b;background:linear-gradient(#fff078,#ffad35);box-shadow:0 5px 0 #b95b20;letter-spacing:.3px}.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #b95b20}.btn.alt{background:linear-gradient(#79eed6,#18b997);box-shadow:0 5px 0 #087c72}.hint{font-size:11px;color:#b8dce8;line-height:1.55;margin-top:13px}.result{font-size:20px;font-weight:1000;color:#ffe45c;margin:12px 0}.mini{font-size:11px;color:#9bd4df;font-weight:800}
+@media(min-width:700px){.ctrl{width:64px;height:64px}.jumpbtn{width:86px;height:72px}#controls{padding:0 28px 20px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+ <div class="hudtop">
+  <div class="stat"><small>LAGOS • NAIJA</small><b id="score">0 m</b></div>
+  <div class="brand">🇳🇬 NAIJA RUN</div>
+  <div class="stat" style="text-align:right"><small>NAIRA COINS</small><b id="coins">₦ 0</b></div>
+ </div>
+ <div id="toast">NICE ONE!</div>
+</div>
+<div id="controls" class="hidden">
+ <div class="pad"><button class="ctrl" id="left" aria-label="Left">◀</button><button class="ctrl" id="right" aria-label="Right">▶</button></div>
+ <button class="ctrl jumpbtn" id="jump">JUMP ↑</button>
+</div>
+<div class="screen" id="menu"><div class="panel">
+ <div class="eyebrow">THE STREETS ARE CALLING</div>
+ <div class="logo">NAIJA<br><span>RUN!</span></div>
+ <div class="sub">Lagos no dey wait for anybody! 🇳🇬</div>
+ <div class="tagrow"><span class="tag">🚌 DANFO TRAFFIC</span><span class="tag">🪙 NAIRA COINS</span><span class="tag">🌴 LAGOS VIBES</span></div>
+ <button class="btn" id="play">▶ START RUNNING</button>
+ <div class="hint">Swipe or tap ◀ ▶ to change lanes<br>Swipe up or tap JUMP to clear small road barriers.<br>Dodge Danfo, Keke and Okada!</div>
+ <div class="mini" id="best"></div>
+</div></div>
+<div class="screen hidden" id="over"><div class="panel">
+ <div class="eyebrow">THE STREET CAUGHT YOU!</div><div class="logo" style="font-size:54px">RUN<br><span>OVER</span></div>
+ <div class="result" id="result"></div><div class="sub" id="bestResult"></div>
+ <button class="btn" id="again">↻ RUN AM AGAIN!</button><button class="btn alt" id="home">BACK TO MENU</button>
+</div></div>
+<script>
+(()=> {
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+let W=innerWidth,H=innerHeight,D=1,phase='menu',lane=1,jump=0,score=0,coins=0,best=+(localStorage.getItem('naijaRunBest')||0),speed=330,roadScroll=0,sceneryScroll=0,items=[],last=0,spawn=0,runTime=0,flash=0,toastTimer=0;
+const rand=(a,b)=>a+Math.random()*(b-a);
+function resize(){D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*D;canvas.height=H*D;ctx.setTransform(D,0,0,D,0,0)}addEventListener('resize',resize);resize();
+$('best').textContent='PERSONAL BEST: '+best+' METRES';
+function poly(points,color){ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);ctx.closePath();ctx.fill()}
+function rr(x,y,w,h,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+function ellipse(x,y,rx,ry,color){ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill()}
+function horizon(){return H*.29}
+function roadPoint(l,z){let p=1-z,hy=horizon(),roadBottom=H*1.12;let halfTop=W*.075,halfBottom=W*.47;let roadHalf=halfTop+(halfBottom-halfTop)*p;return {x:W/2+(l-1)*roadHalf*.66,y:hy+(roadBottom-hy)*p*p,s:.18+p*1.15,half:roadHalf}}
+function palm(x,y,s){ctx.save();ctx.translate(x,y);ctx.scale(s,s);rr(-5,-5,10,42,4,'#80502d');for(let i=0;i<7;i++){let a=-Math.PI*.95+i*Math.PI*.29;ctx.strokeStyle=i%2?'#087d55':'#0a9b61';ctx.lineWidth=7;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(Math.cos(a)*25,-24,Math.cos(a)*55,-42+Math.sin(a)*8);ctx.stroke()}ellipse(0,0,8,7,'#159b61');ctx.restore()}
+function building(x,base,w,h,color,seed){ctx.fillStyle=color;ctx.fillRect(x,base-h,w,h);ctx.fillStyle='#ffe2a1';for(let yy=base-h+12;yy<base-9;yy+=19)for(let xx=x+7;xx<x+w-5;xx+=Math.max(13,w/4)){ctx.fillStyle=(Math.floor(xx+yy+seed)%3===0)?'#ffe3a2':'#80d4d0';ctx.fillRect(xx,yy,Math.min(8,w/6),9)}ctx.fillStyle='#173c48';ctx.fillRect(x-3,base-h-5,w+6,7)}
+function stall(x,y,w,scale,color,label){ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);rr(-w/2,-37,w,38,3,'#8a492c');poly([[-w/2-5,-38],[0,-58],[w/2+5,-38]],color);ctx.fillStyle='#fff4c6';ctx.font='bold 8px system-ui';ctx.textAlign='center';ctx.fillText(label,0,-18);for(let i=0;i<4;i++){ellipse(-w/2+10+i*13,-4,5,4,['#e85c42','#f1c84b','#36b98e'][i%3])}ctx.restore()}
+function background(dt=0){
+ let hy=horizon(),sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#31b8e4');sky.addColorStop(.47,'#9be5d2');sky.addColorStop(1,'#ffd17a');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ // bright sun and soft clouds
+ ellipse(W*.78,H*.12,30,30,'#fff0a5');for(let i=0;i<4;i++){let cx=((i*W*.31+sceneryScroll*.025)%(W+120))-40,cy=H*(.08+(i%2)*.07);ellipse(cx,cy,30,10,'#ffffff8c');ellipse(cx+22,cy-5,23,12,'#ffffff8c')}
+ // distant Lagos skyline
+ for(let i=0;i<15;i++){let bw=W*.045+((i*17)%19),bh=H*(.10+((i*37)%19)/100),bx=i*W/13-W*.05;building(bx,hy+5,bw,bh,['#d87956','#287d86','#e5a344','#538f83','#ba704f'][i%5],i)}
+ // roadside green and markets
+ ctx.fillStyle='#478b53';ctx.fillRect(0,hy,W,H-hy);
+ for(let side=0;side<2;side++){let x=side?W*.9:W*.1;for(let i=0;i<3;i++){let yy=hy+((i*115+sceneryScroll*.45)%(H*.65));let s=.35+yy/H*.8;palm(x+(side?1:-1)*i*W*.035,yy,s)}}
+ for(let i=0;i<4;i++){let yy=hy+((i*155+sceneryScroll*.75)%(H*.65));let sc=.55+yy/H*.55;stall(W*.06,yy,W*.13,sc,i%2?'#ed5445':'#ffd13c',i%2?'MARKET':'SUYA');stall(W*.94,yy,W*.13,sc,i%2?'#18a88d':'#ed8b35',i%2?'MAMA PUT':'FRESH')}
+ // road shoulder
+ ctx.fillStyle='#d6a45e';ctx.fillRect(0,hy,W,H-hy);
+ poly([[W*.5-W*.075,hy],[W*.5+W*.075,hy],[W*.99,H],[W*.01,H]],'#333b49');
+ poly([[W*.5-W*.07,hy],[W*.5-W*.058,hy],[W*.07,H],[W*.01,H]],'#f6d16b');
+ poly([[W*.5+W*.058,hy],[W*.5+W*.07,hy],[W*.99,H],[W*.93,H]],'#f6d16b');
+ // dashed lane lines with perspective
+ for(let l=0;l<2;l++){let x1=W*.5+(l-.5)*W*.09,x2=W*.5+(l-.5)*W*.56;ctx.strokeStyle='#fff0bb';ctx.lineWidth=2;ctx.setLineDash([17,19]);ctx.lineDashOffset=-roadScroll*.9;ctx.beginPath();ctx.moveTo(x1,hy);ctx.lineTo(x2,H);ctx.stroke()}ctx.setLineDash([]);
+ // road texture
+ for(let i=0;i<9;i++){let y=hy+((i*83+roadScroll*1.5)%(H-hy));let p=(y-hy)/(H-hy);ctx.fillStyle='#ffffff12';ctx.fillRect(W*.5-W*.38*p,y,3+p*3,1+p*2)}
+ // little signboards
+ rr(W*.015,hy+H*.09,W*.17,23,4,'#087f71');ctx.fillStyle='#fff';ctx.font='900 9px system-ui';ctx.fillText('WELCOME TO LAGOS',W*.025,hy+H*.09+15);
+ rr(W*.81,hy+H*.19,W*.16,22,4,'#c84b36');ctx.fillStyle='#fff';ctx.fillText('EKO O NI BAJE',W*.825,hy+H*.19+14);
+}
+function drawCoin(o,p){ctx.save();ctx.translate(p.x,p.y);ctx.scale(p.s,p.s);ellipse(0,-16,13,16,'#a85b12');ellipse(0,-18,12,16,'#ffcb32');ctx.strokeStyle='#fff19a';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,-18,8,12,0,0,7);ctx.stroke();ctx.fillStyle='#fff9ce';ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.fillText('₦',0,-13);ctx.restore()}
+function drawVehicle(o,p){ctx.save();ctx.translate(p.x,p.y);ctx.scale(p.s,p.s);
+ if(o.type==='danfo'){rr(-49,-83,98,79,14,'#e7a51d');rr(-45,-80,90,66,12,'#ffcc2d');rr(-37,-72,74,28,5,'#79d7e6');ctx.fillStyle='#203646';for(let i=0;i<4;i++)ctx.fillRect(-33+i*18,-68,12,20);rr(-32,-37,64,15,4,'#168a64');ctx.fillStyle='#fff';ctx.font='900 11px system-ui';ctx.textAlign='center';ctx.fillText('LAGOS',0,-26);ellipse(-31,-2,11,12,'#172330');ellipse(31,-2,11,12,'#172330');ellipse(-31,-3,5,6,'#a9b6bd');ellipse(31,-3,5,6,'#a9b6bd')}
+ else if(o.type==='keke'){rr(-39,-69,78,66,15,'#0a9e80');rr(-31,-64,62,31,9,'#a4e8e7');ctx.fillStyle='#173746';ctx.fillRect(-31,-24,62,7);ellipse(-27,-2,10,10,'#172330');ellipse(27,-2,10,10,'#172330');ctx.fillStyle='#ffe45c';ctx.font='900 9px system-ui';ctx.textAlign='center';ctx.fillText('KEKE',0,-12)}
+ else if(o.type==='okada'){ctx.strokeStyle='#172330';ctx.lineWidth=7;ctx.beginPath();ctx.arc(-25,-8,13,0,7);ctx.arc(25,-8,13,0,7);ctx.stroke();ctx.strokeStyle='#e65342';ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(-25,-13);ctx.lineTo(-5,-31);ctx.lineTo(17,-13);ctx.lineTo(25,-8);ctx.stroke();ellipse(-5,-43,10,11,'#8d5037');rr(-16,-35,26,16,6,'#f1bc2c')}
+ else{rr(-33,-45,66,45,5,'#e65342');rr(-25,-38,18,10,2,'#fff0b0');rr(7,-38,18,10,2,'#fff0b0');rr(-18,-16,36,6,2,'#ffcb35')}
+ ctx.restore()}
+function drawPlayer(){let p=roadPoint(lane,.02),bob=Math.sin(runTime*13)*3,air=Math.min(1,jump)*Math.min(250,H*.36);ctx.save();ctx.translate(p.x,H*.79-air+bob); // shadow
+ ellipse(0,7+air*.45,24+air*.05,7,'#07131d55');
+ // legs running animation
+ let swing=Math.sin(runTime*15)*10;ctx.strokeStyle='#17283b';ctx.lineWidth=10;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-8,-12);ctx.lineTo(-13+swing,-2);ctx.lineTo(-17+swing,10);ctx.moveTo(8,-12);ctx.lineTo(13-swing,-2);ctx.lineTo(17-swing,10);ctx.stroke();
+ // arms
+ ctx.strokeStyle='#c9855d';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(-17,-42);ctx.lineTo(-28+Math.sin(runTime*15)*8,-26);ctx.moveTo(17,-42);ctx.lineTo(28-Math.sin(runTime*15)*8,-26);ctx.stroke();
+ rr(-20,-53,40,44,12,'#087fbd');rr(-17,-50,34,8,4,'#12c7a5');
+ ellipse(0,-67,17,18,'#a96543');ctx.fillStyle='#162638';ctx.beginPath();ctx.arc(0,-72,18,Math.PI,0);ctx.fill();rr(-16,-72,32,5,2,'#ffd84d');ellipse(-6,-66,2.4,2.8,'#fff');ellipse(6,-66,2.4,2.8,'#fff');ctx.restore()}
+function drawItem(o){let p=roadPoint(o.lane,o.z);if(o.type==='coin')drawCoin(o,p);else drawVehicle(o,p)}
+function render(){background();items.slice().sort((a,b)=>b.z-a.z).forEach(drawItem);if(phase==='run')drawPlayer()}
+function say(t){$('toast').textContent=t;$('toast').style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').style.opacity=0,850)}
+function spawnItem(){let l=Math.floor(Math.random()*3),r=Math.random(),type=r<.28?'coin':r<.48?'danfo':r<.64?'keke':r<.79?'okada':'bar';items.push({lane:l,z:1,type,hit:false,phase:rand(0,7)})}
+function start(){phase='run';lane=1;jump=0;score=0;coins=0;speed=330;roadScroll=0;sceneryScroll=0;runTime=0;items=[];spawn=.25;last=performance.now();$('score').textContent='0 m';$('coins').textContent='₦ 0';$('menu').classList.add('hidden');$('over').classList.add('hidden');$('controls').classList.remove('hidden');requestAnimationFrame(loop)}
+function move(d){if(phase!=='run')return;let next=Math.max(0,Math.min(2,lane+d));if(next!==lane){lane=next}}
+function doJump(){if(phase==='run'&&jump===0){jump=1;say('UP YOU GO!')}}
+function loop(now){if(phase!=='run')return;let dt=Math.min((now-last)/1000,.04);last=now;runTime+=dt;speed=Math.min(680,speed+dt*4.5);roadScroll+=dt*speed*.14;sceneryScroll+=dt*speed*.19;score+=dt*speed*.075;spawn-=dt;if(spawn<=0){spawnItem();spawn=Math.max(.46,.98-(speed-330)/900)}jump=Math.max(0,jump-dt*1.08);
+ for(let o of items){o.z-=dt*speed/650;if(!o.hit&&o.z<.14&&o.z>.015&&o.lane===lane){if(o.type==='coin'){o.hit=true;coins+=10;say('+ ₦10');}else if(o.type==='bar'&&jump>.3){o.hit=true;say('NICE JUMP!')}else{end();return}}}
+ items=items.filter(o=>o.z>-.16&&!o.hit);$('score').textContent=Math.floor(score)+' m';$('coins').textContent='₦ '+coins;render();requestAnimationFrame(loop)}
+function end(){phase='over';$('controls').classList.add('hidden');let m=Math.floor(score);if(m>best){best=m;localStorage.setItem('naijaRunBest',best);$('best').textContent='PERSONAL BEST: '+best+' METRES';$('bestResult').textContent='🏆 NEW PERSONAL BEST!'}else $('bestResult').textContent='Best run: '+best+' metres';$('result').textContent=''+m+' METRES  •  ₦'+coins+' COINS';$('over').classList.remove('hidden');render()}
+let sx=0,sy=0;canvas.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY});canvas.addEventListener('pointerup',e=>{if(phase!=='run')return;let dx=e.clientX-sx,dy=e.clientY-sy;if(Math.max(Math.abs(dx),Math.abs(dy))<18)return;if(Math.abs(dx)>Math.abs(dy))move(dx>0?1:-1);else if(dy<0)doJump()});
+$('left').addEventListener('pointerdown',e=>{e.preventDefault();move(-1)});$('right').addEventListener('pointerdown',e=>{e.preventDefault();move(1)});$('jump').addEventListener('pointerdown',e=>{e.preventDefault();doJump()});
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')move(-1);if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')move(1);if(e.key==='ArrowUp'||e.key.toLowerCase()==='w'||e.key===' ')doJump()});
+$('play').onclick=start;$('again').onclick=start;$('home').onclick=()=>{$('over').classList.add('hidden');$('menu').classList.remove('hidden');phase='menu';render()};render();
+})();
+</script>
+</body></html>
